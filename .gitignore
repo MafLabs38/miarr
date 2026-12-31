@@ -1,0 +1,16 @@
+bin/
+obj/
+node_modules/
+_output/
+.data/
+*.session
+*.db
+*.db-*
+.env
+branding
+import-image
+coverage
+deploy/terraform/.terraform
+deploy/terraform/*.tfstate*
+deploy/terraform/*.tfvars
+deploy/terraform/tfplan
