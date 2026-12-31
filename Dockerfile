@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend ./frontend
 RUN npm run build
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS backend
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS backend
 ARG VERSION=0.0.0-dev
 WORKDIR /build
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
