@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars (ignored by git).
+docker_host = "ssh://user@my-gpu-host:22"
+ssh_opts    = ["-i", "~/.ssh/my-key"]
+image_tag   = "0.1.0"
+
+# The address your reverse proxy can reach, not the one of the local network.
+published_ip = "127.0.0.1"
+
+identity_name      = "My lab"
+identity_logo_path = ""

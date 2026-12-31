@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Made-up API hash used by the tests: it opens nothing"
+regexes = ['''0123456789abcdef0123456789abcdef''']

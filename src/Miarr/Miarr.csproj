@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>Miarr</AssemblyName>
+    <RootNamespace>Miarr</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="WTelegramClient" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Miarr.Tests" />
+  </ItemGroup>
+</Project>
