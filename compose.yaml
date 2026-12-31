@@ -1,0 +1,56 @@
+services:
+  miarr:
+    build: .
+    image: miarr
+    ports:
+      - "127.0.0.1:8586:8586"
+    volumes:
+      - miarr-config:/config
+      # Picture shown at the bottom of the menu (a folder git ignores).
+      - ./branding:/branding:ro
+    environment:
+      MIARR__IDENTITY__NAME: ${IDENTITY_NAME:-}
+      MIARR__IDENTITY__LOGOFILE: ${IDENTITY_LOGO_FILE:-}
+      MIARR__TELEGRAM__MODE: ${TELEGRAM_MODE:-Real}
+      MIARR__LLM__APIKEY: ${OPENAI_API_KEY:-}
+      MIARR__LLM__BASEURL: ${LLM_BASE_URL:-http://llm:8080/v1}
+      MIARR__LLM__DEFAULTMODEL: ${LLM_MODEL:-gpt-4o-mini}
+      # Empty in .env: no local model (the "Modèle" page is then inactive).
+      MIARR__LLM__MANAGEMENTURL: ${LLM_MANAGEMENT_URL-http://llm:8080}
+    depends_on:
+      - llm
+    restart: unless-stopped
+
+  # Local language models. None is loaded at start: it is started from the "Modèle" page.
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    gpus: all
+    command: ["--models-preset", "/presets/models.ini", "--models-max", "1", "--no-models-autoload", "--host", "0.0.0.0", "--port", "8080"]
+    volumes:
+      - llm-models:/models:ro
+      - ./llm:/presets:ro
+    depends_on:
+      llm-models:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Downloads the missing models (about 7 GB the first time), then stops.
+  llm-models:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        get() {
+          [ -f "/models/$$2" ] || { curl -fsSL --retry 3 -o "/models/$$2.part" "https://huggingface.co/$$1" && mv "/models/$$2.part" "/models/$$2"; }
+        }
+        get bartowski/mlabonne_gemma-3-4b-it-abliterated-GGUF/resolve/main/mlabonne_gemma-3-4b-it-abliterated-Q4_K_M.gguf gemma-3-4b.gguf
+        get Abiray/Huihui-Ministral-3B-Instruct-2512-abliterated-GGUF/resolve/main/Huihui-Ministral-3B-Abliterated-Q4_K_M.gguf ministral-3b.gguf
+        get mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/main/Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf qwen3.5-4b.gguf
+    volumes:
+      - llm-models:/models
+
+volumes:
+  miarr-config:
+  llm-models:
+    name: miarr-llm-models

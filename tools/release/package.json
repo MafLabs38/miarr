@@ -1,0 +1,16 @@
+{
+  "name": "miarr-release-tooling",
+  "version": "0.0.0",
+  "private": true,
+  "description": "semantic-release, alone: only the release job installs it (docs/releasing.md)",
+  "license": "GPL-3.0-or-later",
+  "devDependencies": {
+    "@semantic-release/commit-analyzer": "13.0.1",
+    "@semantic-release/exec": "7.1.0",
+    "conventional-changelog-conventionalcommits": "10.4.3",
+    "semantic-release": "26.0.3"
+  },
+  "overrides": {
+    "@semantic-release/npm": "npm:@semantic-release/error@4.0.0"
+  }
+}
