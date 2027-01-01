@@ -45,7 +45,7 @@ public static partial class AquariumTranscript
 
     /// <summary>
     /// The speaker's own messages are "assistant", the others "user" with the name in front. Roles alternate and both ends
-    /// are "user": small models require it.
+    /// are "user": small models require it. A participant's message that loops is not given back: the model would go on with it.
     /// </summary>
     public static IReadOnlyList<ChatTurn> Build(
         Persona persona, Aquarium aquarium, Participant speaker, IReadOnlyCollection<Participant> participants, IReadOnlyList<HistoryMessage> messages)
@@ -53,7 +53,7 @@ public static partial class AquariumTranscript
         var language = aquarium.Language == Languages.Auto ? Detect(messages) : aquarium.Language;
         var turns = new List<ChatTurn> { new("system", persona.SystemPrompt + "\n\n" + Instructions(language, aquarium.Scene, speaker, participants)) };
         var opening = language == Languages.English ? "(Start the conversation.)" : "(Lance la conversation.)";
-        foreach (var message in messages)
+        foreach (var message in messages.Where(m => !participants.Any(p => p.UserId == m.SenderId) || !Repetition.Loops(m.Text)))
         {
             var own = message.SenderId == speaker.UserId;
             var name = participants.FirstOrDefault(p => p.UserId == message.SenderId)?.Name ?? message.SenderName;

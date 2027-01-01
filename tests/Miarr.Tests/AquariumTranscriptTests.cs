@@ -8,6 +8,8 @@ namespace Miarr.Tests;
 
 public sealed class AquariumTranscriptTests
 {
+    private const string Loop = "rewinding silence rewinding silence rewinding silence rewinding silence";
+
     private static readonly Participant Mia = new(1, "Mia Wallace");
     private static readonly Participant Jules = new(2, "Jules Winnfield");
     private static readonly Participant[] Both = [Mia, Jules];
@@ -15,6 +17,18 @@ public sealed class AquariumTranscriptTests
 
     private static HistoryMessage Message(long sender, string text, bool automated = false, string name = "Paul") =>
         new(sender, name, text, automated, DateTimeOffset.UnixEpoch);
+
+    [Fact]
+    public void A_looping_message_of_a_participant_is_not_given_back_to_the_model()
+    {
+        HistoryMessage[] messages = [Message(2, "Salut"), Message(1, Loop), Message(2, Loop), Message(9, "Stop, " + Loop)];
+
+        var turns = AquariumTranscript.Build(Persona, new Aquarium { Language = "fr" }, Mia, Both, messages);
+
+        var given = string.Join('\n', turns.Skip(1).Select(t => t.Content));
+        given.Should().Contain("Salut").And.Contain("Paul: Stop,").And.NotContain("Jules Winnfield: rewinding");
+        turns.Should().NotContain(t => t.Role == "assistant");
+    }
 
     [Fact]
     public void Adverts_links_forwards_and_commands_are_not_part_of_the_conversation()

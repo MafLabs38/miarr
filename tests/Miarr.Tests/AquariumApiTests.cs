@@ -11,8 +11,10 @@ public sealed class AquariumApiTests : IDisposable
 {
     private const long Group = 3001;
 
-    private readonly ApiFactory _factory = new();
-    private readonly HttpClient _client;
+    private const string Loop = "encore et encore et encore et encore et encore et encore";
+
+    private ApiFactory _factory = new();
+    private HttpClient _client;
 
     public AquariumApiTests() => _client = _factory.CreateApiClient();
 
@@ -70,6 +72,46 @@ public sealed class AquariumApiTests : IDisposable
         first.Count.Should().Be(2);
         afterOne.Should().BeInRange(0, 1);
         first.Concat(second).Should().OnlyContain(s => s.ChatId == Group);
+    }
+
+    /// <summary>Restarts the application with a model that says what the test needs.</summary>
+    private ScriptedChatCompleter Script(params string[] replies)
+    {
+        _client.Dispose();
+        _factory.Dispose();
+        var completer = new ScriptedChatCompleter(replies);
+        _factory = new ApiFactory(completer);
+        _client = _factory.CreateApiClient();
+        return completer;
+    }
+
+    [Fact]
+    public async Task A_reply_that_loops_is_asked_again()
+    {
+        var model = Script(Loop, "Bonne idée.");
+        var bots = await TwoBotsAsync();
+        var aquarium = await CreateAsync(Input(bots));
+
+        var updated = await TurnAsync(aquarium.Id);
+
+        model.Calls.Should().Be(2);
+        updated.Note.Should().BeNull();
+        (await SentAsync(bots[0])).Concat(await SentAsync(bots[1])).Should().ContainSingle().Which.Text.Should().Be("Bonne idée.");
+    }
+
+    [Fact]
+    public async Task A_model_that_only_loops_says_nothing()
+    {
+        var model = Script(Loop);
+        var bots = await TwoBotsAsync();
+        var aquarium = await CreateAsync(Input(bots));
+
+        var updated = await TurnAsync(aquarium.Id);
+
+        model.Calls.Should().Be(3);
+        updated.Note.Should().Be("Réplique vide ou répétée, ignorée");
+        (await SentAsync(bots[0])).Should().BeEmpty();
+        (await SentAsync(bots[1])).Should().BeEmpty();
     }
 
     [Fact]
