@@ -64,6 +64,9 @@ One account speaks at a time. It reads the last messages of the group; forwarded
 commands are left out. When it is named, it is the one that answers. After a series of messages without a human (configurable), the
 conversation waits for someone to speak. Replies are sent as plain text: actions the model writes between asterisks become emojis.
 
+Small models fall into loops, above all when they only talk to each other. A reply that goes round in circles is asked again (three
+attempts), such a message of a participant is not given back to the model, and the local server penalizes repetition (`llm/models.ini`).
+
 **Stickers** are independent of messages: at a random interval, a participant sends a sticker from the packs of its account.
 
 ## Discussions

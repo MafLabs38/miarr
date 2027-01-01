@@ -21,6 +21,7 @@ public sealed class AquariumRunner(
 {
     private const int HistoryRead = 50;
     private const int MaxReplyTokens = 160;
+    private const int Attempts = 3;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly ConcurrentDictionary<long, AquariumStatus> _status = new();
@@ -229,9 +230,8 @@ public sealed class AquariumRunner(
         var speaker = pool[Random.Shared.Next(pool.Count)];
 
         var turns = AquariumTranscript.Build(speaker.Persona, aquarium, speaker.Participant, participants, messages);
-        var raw = await responder.CompleteAsync(speaker.Persona, Math.Min(speaker.Persona.MaxTokens, MaxReplyTokens), turns, cancellationToken);
-        var reply = AquariumTranscript.Clean(raw, speaker.Participant, participants.Select(p => p.Name));
-        if (reply.Length == 0 || messages.Any(m => m.Text.Equals(reply, StringComparison.OrdinalIgnoreCase)))
+        var reply = await ReplyAsync(speaker, participants, turns, messages, cancellationToken);
+        if (reply is null)
         {
             return "Réplique vide ou répétée, ignorée";
         }
@@ -248,6 +248,23 @@ public sealed class AquariumRunner(
         }
 
         activity.Add(speaker.Bot.Id, "aquarium", reply, aquarium.ChatId);
+        return null;
+    }
+
+    /// <summary>Asks again when the model repeats itself; null when no attempt gave something to say.</summary>
+    private async Task<string?> ReplyAsync(
+        Member speaker, List<Participant> participants, IReadOnlyList<ChatTurn> turns, IReadOnlyList<HistoryMessage> messages, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < Attempts; attempt++)
+        {
+            var raw = await responder.CompleteAsync(speaker.Persona, Math.Min(speaker.Persona.MaxTokens, MaxReplyTokens), turns, cancellationToken);
+            var reply = AquariumTranscript.Clean(raw, speaker.Participant, participants.Select(p => p.Name));
+            if (reply.Length > 0 && !Repetition.Loops(reply) && !messages.Any(m => m.Text.Equals(reply, StringComparison.OrdinalIgnoreCase)))
+            {
+                return reply;
+            }
+        }
+
         return null;
     }
 
